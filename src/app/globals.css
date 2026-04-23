@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fafaf7;
+  --foreground: #14110f;
+  --muted: #f1efea;
+  --muted-foreground: #6a665e;
+  --border: #e6e2da;
+  --accent: #1a1714;
+  --accent-foreground: #fafaf7;
+  --primary: #b9532f;
+  --primary-foreground: #fafaf7;
+  --good: #3d6b4a;
+  --good-bg: #e6efe5;
+  --warn: #b07e2a;
+  --warn-bg: #f5edd6;
+  --bad: #a23b34;
+  --bad-bg: #f5e1de;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-good: var(--good);
+  --color-good-bg: var(--good-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: "Iowan Old Style", "Georgia", serif;
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.prose-narrow p {
+  max-width: 62ch;
+}
