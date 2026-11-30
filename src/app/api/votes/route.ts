@@ -45,7 +45,8 @@ export async function POST(req: Request) {
 
     // Confirm transcript exists
     const t = await db.query.transcripts.findFirst({
-      where: (t, { eq }) => eq(t.id, body.transcriptId),
+      where: (t, { eq, and }) =>
+        and(eq(t.id, body.transcriptId), eq(t.softDeleted, false)),
     });
     if (!t) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
