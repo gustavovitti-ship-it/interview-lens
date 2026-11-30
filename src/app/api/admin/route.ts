@@ -17,10 +17,8 @@ export async function POST(req: Request) {
   try {
     body = Body.parse(await req.json());
   } catch (err) {
-    return NextResponse.json(
-      { error: "Invalid body", details: String(err) },
-      { status: 400 },
-    );
+    console.warn("[/api/admin] invalid body:", err);
+    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
   const expected = process.env.ADMIN_PASSWORD;

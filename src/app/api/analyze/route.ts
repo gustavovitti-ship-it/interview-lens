@@ -3,9 +3,13 @@ import { z } from "zod";
 import { analyzeTranscript } from "@/lib/predictor";
 import { db } from "@/lib/db/client";
 import { transcripts } from "@/lib/db/schema";
+import { clientIp, rateLimit } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+const ANALYZE_LIMIT = 10;
+const ANALYZE_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
 const TurnSchema = z.object({
   speaker: z.enum(["interviewer", "candidate"]),
@@ -24,16 +28,38 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  const ip = clientIp(req);
+  const rl = rateLimit(`analyze:${ip}`, {
+    limit: ANALYZE_LIMIT,
+    windowMs: ANALYZE_WINDOW_MS,
+  });
+  if (!rl.ok) {
+    const retryAfter = Math.max(1, Math.ceil((rl.resetAt - Date.now()) / 1000));
+    return NextResponse.json(
+      {
+        error: "Rate limit exceeded",
+        message: `Too many analyses. Try again in ${Math.ceil(retryAfter / 60)} minute(s).`,
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(retryAfter),
+          "X-RateLimit-Limit": String(rl.limit),
+          "X-RateLimit-Remaining": "0",
+          "X-RateLimit-Reset": String(Math.ceil(rl.resetAt / 1000)),
+        },
+      },
+    );
+  }
+
   let body: z.infer<typeof Body>;
   try {
     const json = await req.json();
     body = Body.parse(json);
   } catch (err) {
+    console.warn("[/api/analyze] invalid body:", err);
     return NextResponse.json(
-      {
-        error: "Invalid request body",
-        details: err instanceof Error ? err.message : String(err),
-      },
+      { error: "Invalid request body" },
       { status: 400 },
     );
   }
@@ -44,10 +70,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("[/api/analyze] LLM failure", err);
     return NextResponse.json(
-      {
-        error: "LLM analysis failed",
-        details: err instanceof Error ? err.message : String(err),
-      },
+      { error: "LLM analysis failed" },
       { status: 502 },
     );
   }
