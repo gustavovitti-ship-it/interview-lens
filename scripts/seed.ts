@@ -18,6 +18,7 @@ import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { eq } from "drizzle-orm";
 import { transcripts } from "../src/lib/db/schema";
+import { signalsToBullets } from "./signals";
 
 type SeedRecord = {
   id: string;
@@ -35,69 +36,6 @@ type SeedRecord = {
   ground_truth_signals: string[];
   transcript: { speaker: "interviewer" | "candidate"; turn: string }[];
 };
-
-function signalsToBullets(signals: string[]): {
-  qualities: string[];
-  concerns: string[];
-} {
-  const positiveMap: Record<string, string> = {
-    owns_failure: "owns specific failures with concrete fixes",
-    specific_metrics: "produces precise, named metrics",
-    systems_thinking: "thinks in systems, not anecdotes",
-    calibrated_confidence: "calibrated — confident on substance, humble on limits",
-    disagree_and_commit: "disagrees with peers and then executes the agreed plan",
-    develops_others: "develops named team members into bigger roles",
-    crisp_prioritization: "crisp prioritization under tradeoffs",
-    asks_sharp_questions: "asks sharp questions about real weaknesses",
-    changes_mind_on_evidence: "updates beliefs when evidence shifts",
-    hires_better: "hires people stronger than themself",
-    shares_credit: "shares credit visibly",
-  };
-  const negativeMap: Record<string, string> = {
-    vague_answers: "vague answers when pressed for specifics",
-    blames_externals: "blames vendors, systems, or leadership for failures",
-    blame_externalizes: "externalizes blame for missed results",
-    heavy_buzzwords: "leans on buzzwords without substance",
-    no_real_failure: "cannot name a single real mistake",
-    pedigree_substitute: "uses pedigree as a substitute for evidence",
-    self_interested_questions: "closing questions are about self-interest",
-    deflects_probes: "deflects every follow-up probe",
-    no_disagree_stories: "no disagree-and-commit stories",
-    status_signaling: "leans on status signaling",
-    buzzword_density: "high buzzword density",
-    vague_scope: "vague when describing scope",
-    rehearsed_answers: "answers feel rehearsed",
-    conflict_avoidance: "avoids honest conflict",
-    low_curiosity: "low curiosity about the business",
-  };
-
-  const qualities: string[] = [];
-  const concerns: string[] = [];
-  for (const s of signals) {
-    if (positiveMap[s]) qualities.push(positiveMap[s]);
-    else if (negativeMap[s]) concerns.push(negativeMap[s]);
-    else {
-      // Fallback: classify by simple heuristic
-      const phrase = s.replace(/_/g, " ");
-      // these signal names are usually positive unless explicitly negative
-      if (
-        s.startsWith("no_") ||
-        s.startsWith("vague") ||
-        s.includes("blame") ||
-        s.includes("buzz") ||
-        s.includes("rehears") ||
-        s.includes("avoid") ||
-        s.includes("status") ||
-        s.includes("deflect")
-      ) {
-        concerns.push(phrase);
-      } else {
-        qualities.push(phrase);
-      }
-    }
-  }
-  return { qualities, concerns };
-}
 
 function reasoningFor(record: SeedRecord, predicted: string): string {
   if (record.bias_flag === "false_negative") {
